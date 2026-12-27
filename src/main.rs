@@ -21,12 +21,6 @@ enum Failure {
     Unheard,
 }
 
-impl From<io::Error> for Failure {
-    fn from(_: io::Error) -> Self {
-        Self::Unheard
-    }
-}
-
 impl From<wavo::Error> for Failure {
     fn from(error: wavo::Error) -> Self {
         let kind = match &error {
@@ -38,6 +32,11 @@ impl From<wavo::Error> for Failure {
         };
         Self::Told(kind, error.to_string())
     }
+}
+
+/// Says something to whoever runs the program.
+fn tell(out: &mut impl Write, event: &Event) -> Result<(), Failure> {
+    say(out, event).map_err(|_| Failure::Unheard)
 }
 
 /// Characters of `detail`: what a report needs, however long the driver of the card gets.
@@ -106,7 +105,7 @@ fn transcribe(args: &Args, out: &mut impl Write) -> Result<(), Failure> {
         DeviceKind::Cpu => "cpu",
         _ => "gpu",
     };
-    say(
+    tell(
         out,
         &Event::Ready {
             protocol: PROTOCOL,
@@ -119,9 +118,9 @@ fn transcribe(args: &Args, out: &mut impl Write) -> Result<(), Failure> {
     while let Some(piece) = audio.next_piece().map_err(unreadable)? {
         let heard = model.transcribe_with(&piece.samples, &options)?;
         for segment in events::sentences(&heard.words(), piece.start_ms, piece.end_ms) {
-            say(out, &Event::Segment(segment))?;
+            tell(out, &Event::Segment(segment))?;
         }
-        say(
+        tell(
             out,
             &Event::Progress {
                 done_ms: piece.end_ms,
@@ -130,6 +129,5 @@ fn transcribe(args: &Args, out: &mut impl Write) -> Result<(), Failure> {
         language = language.or(heard.language);
     }
     let language = language.as_deref();
-    say(out, &Event::Done { language })?;
-    Ok(())
+    tell(out, &Event::Done { language })
 }
