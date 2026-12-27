@@ -36,12 +36,11 @@ impl From<wavo::Error> for Failure {
             e if e.is_fatal() => Kind::Gpu,
             _ => Kind::Internal,
         };
-        // What a report needs, however long the driver of the card gets.
-        Self::Told(kind, error.to_string().chars().take(DETAIL_CHARS).collect())
+        Self::Told(kind, error.to_string())
     }
 }
 
-/// Characters of a message of the engine that are passed on.
+/// Characters of `detail`: what a report needs, however long the driver of the card gets.
 const DETAIL_CHARS: usize = 300;
 
 /// The graphics card if there is a real one. `Backend::Auto` decides the same, but on a Mac it
@@ -76,7 +75,8 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(Failure::Unheard) => ExitCode::FAILURE,
         Err(Failure::Told(kind, detail)) => {
-            let detail = detail.as_str();
+            let detail: String = detail.chars().take(DETAIL_CHARS).collect();
+            let detail = &detail;
             // The exit code says it failed even if this can't be read.
             let _ = say(&mut out, &Event::Error { kind, detail });
             ExitCode::FAILURE
