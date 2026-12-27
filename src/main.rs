@@ -12,7 +12,7 @@ use std::process::ExitCode;
 use args::Args;
 use audio::Audio;
 use events::{Event, Kind, PROTOCOL, say};
-use wavo::{Backend, DeviceKind, Model};
+use wavo::{Backend, Device, DeviceKind, Model};
 
 /// Why it could not finish.
 enum Failure {
@@ -40,6 +40,24 @@ impl From<wavo::Error> for Failure {
     }
 }
 
+/// Characters of `detail`: what a report needs, however long the driver of the card gets.
+const DETAIL_CHARS: usize = 300;
+
+/// The graphics card if there is a real one. `Backend::Auto` decides the same, but on a Mac it
+/// also opens and cleans the folder where programs that use wavo keep their prepared models.
+fn best_backend() -> Backend {
+    let real = |d: &Device| {
+        !matches!(
+            d.kind,
+            DeviceKind::SoftwareGpu | DeviceKind::NeuralEngine | DeviceKind::Cpu
+        )
+    };
+    match wavo::devices() {
+        Ok(devices) if devices.first().is_some_and(real) => Backend::Gpu,
+        _ => Backend::Cpu,
+    }
+}
+
 fn main() -> ExitCode {
     let mut out = io::stdout().lock();
     let args: Vec<_> = std::env::args_os().skip(1).collect();
@@ -57,7 +75,8 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(Failure::Unheard) => ExitCode::FAILURE,
         Err(Failure::Told(kind, detail)) => {
-            let detail = detail.as_str();
+            let detail: String = detail.chars().take(DETAIL_CHARS).collect();
+            let detail = &detail;
             // The exit code says it failed even if this can't be read.
             let _ = say(&mut out, &Event::Error { kind, detail });
             ExitCode::FAILURE
@@ -71,13 +90,13 @@ fn transcribe(args: &Args, out: &mut impl Write) -> Result<(), Failure> {
     let backend = if args.cpu {
         Backend::Cpu
     } else {
-        Backend::Auto
+        best_backend()
     };
     let model = Model::load_with(&args.model, backend)?;
     let mut options = wavo::Options::default();
     if let Some(language) = &args.language {
         if !model.languages().contains(language) {
-            let why = format!("the model doesn't know the language {language}");
+            let why = "the model doesn't know that language".to_string();
             return Err(Failure::Told(Kind::Language, why));
         }
         // Parakeet knows it and can't be told.

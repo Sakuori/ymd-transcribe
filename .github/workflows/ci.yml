@@ -88,7 +88,8 @@ jobs:
         run: curl --fail --silent --show-error --location --retry 3 --output model.gguf "$MODEL_URL"
       - name: Check the model
         run: |
-          sum=$(command -v sha256sum || echo "shasum -a 256")
+          # On a Mac `sha256sum` is another program, and Windows has no `shasum`.
+          if [[ $RUNNER_OS == macOS ]]; then sum="shasum -a 256"; else sum=sha256sum; fi
           echo "$MODEL_SHA256  model.gguf" | $sum --check
 
       # What people get, not what the build leaves in `target`.

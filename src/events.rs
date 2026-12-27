@@ -7,10 +7,12 @@ use wavo::Word;
 
 pub const PROTOCOL: u32 = 1;
 
-/// Words in a sentence at most, so that no line gets near the limit of the protocol.
+/// Words in a sentence and bytes of their text at most. A line has the text twice and JSON can
+/// make it six times longer, so this keeps any line under the 64 KB of the protocol.
 const SENTENCE_WORDS: usize = 100;
+const SENTENCE_BYTES: usize = 4 * 1024;
 /// A silence that ends a sentence even without punctuation.
-const PAUSE_MS: u32 = 2_000;
+const PAUSE_MS: u64 = 2_000;
 
 #[derive(Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
@@ -62,32 +64,37 @@ pub fn say(out: &mut impl Write, event: &Event) -> io::Result<()> {
     out.flush()
 }
 
-/// The words of a piece of audio, from `start_ms` to `end_ms`, as sentences.
+/// The words of a piece of audio, from `start_ms` to `end_ms`, as sentences. Their times never go
+/// back, whatever the model says.
 pub fn sentences(words: &[Word], start_ms: u64, end_ms: u64) -> Vec<Segment<'_>> {
     let at = |ms: u32| (start_ms + u64::from(ms)).min(end_ms);
     let mut out: Vec<Segment> = Vec::new();
     let mut open = false;
-    let mut last = 0;
+    let (mut started, mut ended) = (start_ms, start_ms);
     for word in words {
-        let (t0, t1) = (at(word.start_ms), at(word.end_ms));
-        let timed = (t0, t1, word.text.as_str());
-        let pause = word.start_ms.saturating_sub(last) >= PAUSE_MS;
-        last = word.end_ms;
+        let pause = at(word.start_ms).saturating_sub(ended) >= PAUSE_MS;
+        let t0 = at(word.start_ms).max(started);
+        let t1 = at(word.end_ms).max(ended).max(t0);
+        (started, ended) = (t0, t1);
+        let text = &word.text[..word.text.floor_char_boundary(SENTENCE_BYTES)];
+        let fits = |s: &Segment| {
+            s.words.len() < SENTENCE_WORDS && s.text.len() + text.len() < SENTENCE_BYTES
+        };
         match out.last_mut() {
-            Some(s) if open && !pause && s.words.len() < SENTENCE_WORDS => {
+            Some(s) if open && !pause && fits(s) => {
                 s.text.push(' ');
-                s.text.push_str(&word.text);
+                s.text.push_str(text);
                 s.t1 = t1;
-                s.words.push(timed);
+                s.words.push((t0, t1, text));
             }
             _ => out.push(Segment {
                 t0,
                 t1,
-                text: word.text.to_string(),
-                words: vec![timed],
+                text: text.to_string(),
+                words: vec![(t0, t1, text)],
             }),
         }
-        open = !ends_sentence(&word.text);
+        open = !ends_sentence(text);
     }
     out
 }
@@ -174,14 +181,44 @@ mod tests {
     }
 
     #[test]
+    fn times_never_go_back() {
+        let words = [
+            word(500, 900, "a"),
+            word(400, 700, "b."),
+            word(300, 200, "c"),
+            word(950, 960, "d"),
+        ];
+        let got = sentences(&words, 0, 1_000);
+        let times: Vec<_> = got.iter().flat_map(|s| &s.words).collect();
+        assert_eq!(
+            times,
+            [
+                &(500, 900, "a"),
+                &(500, 900, "b."),
+                &(500, 900, "c"),
+                &(950, 960, "d")
+            ]
+        );
+    }
+
+    #[test]
     fn a_line_never_gets_too_long() {
-        let words: Vec<Word> = (0..1_000)
-            .map(|i| word(i * 60, i * 60 + 50, "palabra"))
-            .collect();
-        let got = sentences(&words, 0, 60_000);
-        assert_eq!(got.len(), 10);
-        for segment in got {
-            assert!(line(&Event::Segment(segment)).len() < 64 * 1024);
+        // Each of these characters takes six in JSON.
+        let hostile = "\u{1}".repeat(3_000);
+        let endless = "ñ".repeat(100_000);
+        for (text, lines) in [
+            ("palabra", 10),
+            (hostile.as_str(), 1_000),
+            (&endless, 1_000),
+        ] {
+            let words: Vec<Word> = (0..1_000)
+                .map(|i| word(i * 60, i * 60 + 50, text))
+                .collect();
+            let got = sentences(&words, 0, 60_000);
+            assert_eq!(got.len(), lines);
+            for segment in got {
+                assert!(line(&Event::Segment(segment)).len() < 64 * 1024);
+            }
         }
     }
 }

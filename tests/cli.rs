@@ -76,12 +76,17 @@ fn says_why_it_fails() {
         (&good.0, &broken, &["--backend", "cpu"], "model"),
         (&empty.0, missing, &[], "audio"),
         (&good.0, missing, &["--nonsense", "1"], "internal"),
+        (&good.0, missing, &["/private/a.pcm", "1"], "internal"),
     ] {
         let (ok, events) = run(audio, model, more);
         assert!(!ok, "{kind}");
         assert_eq!(kinds(&events), ["error"], "{kind}");
         assert_eq!(events[0]["kind"], kind);
-        assert!(!events[0]["detail"].as_str().unwrap().is_empty());
+        let detail = events[0]["detail"].as_str().unwrap();
+        assert!(!detail.is_empty());
+        for path in ["private", "missing.gguf", "Cargo.toml", ".pcm"] {
+            assert!(!detail.contains(path), "{kind}: {detail}");
+        }
     }
 }
 
@@ -112,19 +117,19 @@ fn transcribes(backend: &str) -> Vec<Value> {
     assert!(done[0] < done[1] && done[1] == 66_000);
 
     let mut text = String::new();
-    let mut last = 0;
+    let (mut started, mut ended) = (0, 0);
     for segment in of("segment") {
-        let (t0, t1) = (
-            segment["t0"].as_u64().unwrap(),
-            segment["t1"].as_u64().unwrap(),
-        );
-        assert!(last <= t0 && t0 < t1 && t1 <= 66_000, "{segment}");
         let words = segment["words"].as_array().unwrap();
+        for word in words {
+            let (t0, t1) = (word[0].as_u64().unwrap(), word[1].as_u64().unwrap());
+            assert!(started <= t0 && t0 <= t1, "{segment}");
+            assert!(ended <= t1 && t1 <= 66_000, "{segment}");
+            (started, ended) = (t0, t1);
+        }
         assert_eq!(
-            (&words[0][0], &words[words.len() - 1][1]),
-            (&t0.into(), &t1.into())
+            (&segment["t0"], &segment["t1"]),
+            (&words[0][0], &words[words.len() - 1][1])
         );
-        last = t0;
         text = text + segment["text"].as_str().unwrap() + " ";
     }
     let said = text.to_lowercase().matches("your country").count();
