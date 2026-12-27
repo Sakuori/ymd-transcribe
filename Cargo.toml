@@ -1,0 +1,30 @@
+[package]
+name = "ymd-transcribe"
+version = "0.1.0"
+edition = "2024"
+description = "Speech to text for ymd: reads audio, writes sentences with their times"
+license = "MIT"
+repository = "https://github.com/galexbh/ymd-transcribe"
+publish = false
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+# Without its `cli` and `hub` features it is pure Rust and has no network code.
+wavo = { version = "=0.10.0", default-features = false }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+expect_used = "deny"
+panic = "deny"
+unwrap_used = "deny"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+strip = true
