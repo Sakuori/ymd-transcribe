@@ -12,7 +12,7 @@ use std::process::ExitCode;
 use args::Args;
 use audio::Audio;
 use events::{Event, Kind, PROTOCOL, say};
-use wavo::{Backend, DeviceKind, Model};
+use wavo::{Backend, Device, DeviceKind, Model};
 
 /// Why it could not finish.
 enum Failure {
@@ -36,7 +36,26 @@ impl From<wavo::Error> for Failure {
             e if e.is_fatal() => Kind::Gpu,
             _ => Kind::Internal,
         };
-        Self::Told(kind, error.to_string())
+        // What a report needs, however long the driver of the card gets.
+        Self::Told(kind, error.to_string().chars().take(DETAIL_CHARS).collect())
+    }
+}
+
+/// Characters of a message of the engine that are passed on.
+const DETAIL_CHARS: usize = 300;
+
+/// The graphics card if there is a real one. `Backend::Auto` decides the same, but on a Mac it
+/// also opens and cleans the folder where programs that use wavo keep their prepared models.
+fn best_backend() -> Backend {
+    let real = |d: &Device| {
+        !matches!(
+            d.kind,
+            DeviceKind::SoftwareGpu | DeviceKind::NeuralEngine | DeviceKind::Cpu
+        )
+    };
+    match wavo::devices() {
+        Ok(devices) if devices.first().is_some_and(real) => Backend::Gpu,
+        _ => Backend::Cpu,
     }
 }
 
@@ -71,13 +90,13 @@ fn transcribe(args: &Args, out: &mut impl Write) -> Result<(), Failure> {
     let backend = if args.cpu {
         Backend::Cpu
     } else {
-        Backend::Auto
+        best_backend()
     };
     let model = Model::load_with(&args.model, backend)?;
     let mut options = wavo::Options::default();
     if let Some(language) = &args.language {
         if !model.languages().contains(language) {
-            let why = format!("the model doesn't know the language {language}");
+            let why = "the model doesn't know that language".to_string();
             return Err(Failure::Told(Kind::Language, why));
         }
         // Parakeet knows it and can't be told.

@@ -49,7 +49,7 @@ Un objeto JSON por línea en `stdout`, en UTF-8 y con menos de 64 KB por línea.
 | `language` | El modelo no conoce el idioma              | Elegir otro idioma                    |
 | `internal` | Otra cosa, como un argumento desconocido   | Mostrar `detail`                      |
 
-`detail` es texto en inglés para un informe de error. No lleva rutas ni texto transcrito.
+`detail` es texto en inglés para un informe de error, de 300 caracteres como mucho. No repite los argumentos ni lleva rutas o texto transcrito.
 
 ## Cambios
 

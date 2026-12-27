@@ -15,14 +15,15 @@ pub struct Args {
     pub language: Option<String>,
 }
 
-/// Reads the arguments that follow the name of the program.
+/// Reads the arguments that follow the name of the program. What it says of a wrong one never
+/// repeats it, since it could be a path.
 pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
     let (mut audio, mut model, mut language) = (None, None, None);
     let (mut cpu, mut protocol) = (false, None);
     let mut args = args.into_iter();
     while let Some(name) = args.next() {
         let name = name.to_string_lossy().into_owned();
-        let value = args.next().ok_or_else(|| format!("{name} needs a value"))?;
+        let value = args.next().ok_or("an argument has no value")?;
         let text = value.to_string_lossy().into_owned();
         match name.as_str() {
             "--protocol" => protocol = Some(text),
@@ -33,10 +34,10 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Args, String> {
                 cpu = match text.as_str() {
                     "auto" => false,
                     "cpu" => true,
-                    _ => return Err(format!("--backend is auto or cpu, not {text}")),
+                    _ => return Err("--backend is auto or cpu".into()),
                 }
             }
-            _ => return Err(format!("unknown argument {name}")),
+            _ => return Err("there is an unknown argument".into()),
         }
     }
     if protocol.as_deref() != Some(PROTOCOL.to_string().as_str()) {
@@ -82,18 +83,19 @@ mod tests {
             ("--protocol 2 --audio a --model m", "--protocol 1"),
             ("--protocol 1 --model m", "--audio is missing"),
             ("--protocol 1 --audio a", "--model is missing"),
-            ("--protocol 1 --audio", "--audio needs a value"),
+            ("--protocol 1 --audio", "has no value"),
             (
-                "--protocol 1 --audio a --model m --backend gpu",
+                "--protocol 1 --audio a --model m --backend /private/a.pcm",
                 "auto or cpu",
             ),
             (
-                "--protocol 1 --audio a --model m --vad v",
+                "--protocol 1 --audio a --model m /private/a.pcm v",
                 "unknown argument",
             ),
         ] {
             let error = read(line).unwrap_err();
             assert!(error.contains(why), "{line}: {error}");
+            assert!(!error.contains("private"), "{line}: {error}");
         }
     }
 }

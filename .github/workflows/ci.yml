@@ -87,9 +87,8 @@ jobs:
         if: steps.model.outputs.cache-hit != 'true'
         run: curl --fail --silent --show-error --location --retry 3 --output model.gguf "$MODEL_URL"
       - name: Check the model
-        run: |
-          sum=$(command -v sha256sum || echo "shasum -a 256")
-          echo "$MODEL_SHA256  model.gguf" | $sum --check
+        # `sha256sum` is another program on a Mac.
+        run: echo "$MODEL_SHA256  model.gguf" | shasum -a 256 --check
 
       # What people get, not what the build leaves in `target`.
       - name: Transcribe with the package
