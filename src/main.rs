@@ -1,4 +1,4 @@
-//! Speech to text for [ymd](https://github.com/galexbh/ymd): reads a file of samples and writes
+//! Speech to text for [ymd](https://github.com/Veynd/ymd): reads a file of samples and writes
 //! the sentences with their times, as `PROTOCOL.md` says. It has no network code and writes no
 //! files.
 

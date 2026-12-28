@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "Speech to text for ymd: reads audio, writes sentences with their times"
 license = "MIT"
-repository = "https://github.com/galexbh/ymd-transcribe"
+repository = "https://github.com/Veynd/ymd-transcribe"
 publish = false
 
 [dependencies]
