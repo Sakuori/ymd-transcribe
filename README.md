@@ -1,12 +1,22 @@
-# ymd-transcribe
+<div align="center">
 
-**Turns speech into text with the time of every word, on your own computer.**
+<h1>ymd-transcribe</h1>
+
+<p><strong>Turns speech into text with the time of every word, on your own computer.</strong><br>Offline, in 25 European languages.</p>
 
 [![Release](https://img.shields.io/github/v/release/Sakuori/ymd-transcribe?display_name=tag&sort=semver)](https://github.com/Sakuori/ymd-transcribe/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platforms: Windows, macOS and Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
-<img src=".github/cover.webp" alt="A sound wave that turns into lines of text" width="560">
+[**Download**](https://github.com/Sakuori/ymd-transcribe/releases/latest) ·
+[Transcriber](https://ymd.galexbh.dev/en/add-ons/transcriptor/) ·
+[Usage](#usage) ·
+[Protocol](PROTOCOL.md) ·
+[ymd](https://github.com/Sakuori/ymd)
+
+<p><img src=".github/cover.webp" alt="A sound wave that turns into lines of text" width="560"></p>
+
+</div>
 
 `ymd-transcribe` is the program behind the [Transcriber](https://ymd.galexbh.dev/en/add-ons/transcriptor/), an add-on of [ymd](https://github.com/Sakuori/ymd) for videos without subtitles. It reads raw audio and prints each sentence with its times, as JSON lines.
 
