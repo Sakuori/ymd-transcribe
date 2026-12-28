@@ -1,6 +1,6 @@
 # ymd-transcribe
 
-Programa que pasa voz a texto en tu equipo, sin enviar nada a internet. Lo usa [ymd](https://github.com/Veynd/ymd) para transcribir videos que no traen subtítulos.
+Programa que pasa voz a texto en tu equipo, sin enviar nada a internet. Lo usa [ymd](https://github.com/Sakuori/ymd) para transcribir videos que no traen subtítulos.
 
 No está pensado para usarse a mano: recibe audio sin comprimir y devuelve frases con sus tiempos en JSON. [PROTOCOL.md](PROTOCOL.md) describe la entrada y la salida.
 
