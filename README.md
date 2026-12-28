@@ -14,7 +14,7 @@
 [Protocol](PROTOCOL.md) ·
 [ymd](https://github.com/Sakuori/ymd)
 
-<img src=".github/cover.webp" alt="A sound wave that turns into lines of text" width="560">
+<p><img src=".github/cover.webp" alt="A sound wave that turns into lines of text" width="560"></p>
 
 </div>
 
