@@ -32,7 +32,7 @@
 
 ## Model
 
-The model is not included. ymd uses [Parakeet Ultra](https://huggingface.co/handy-computer/parakeet-ultra-gguf) by NVIDIA, under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license, in its `parakeet-ultra-Q8_0.gguf` file.
+The model is not included. ymd uses [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by Moondream, built on NVIDIA's [parakeet-tdt-0.6b-v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), under the [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) license. The file is `parakeet-ultra-Q8_0.gguf`, [converted by handy-computer](https://huggingface.co/handy-computer/parakeet-ultra-gguf).
 
 It understands 25 European languages: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian.
 
